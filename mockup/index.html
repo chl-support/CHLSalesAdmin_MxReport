@@ -2462,10 +2462,10 @@ function teksDailyReport(bagian = "semua") {
     const tLap = S.sales2.tanggal, tgl = drTgl || tLap, lain = tgl !== tLap, m = bulanKe(tLap), bln = BULAN[m - 1];
     const pil = drProyekPilih(), dipilih = x => !pil || pil.has(x.proyekId);
     const { rows, tot: T } = hitungSales(S.sales2.proyek.filter(p => p.aktif && (!pil || pil.has(p.id))), m);
-    /* "Terjual hari ini": dari penjualan Weekly bertanggal report (semua proyek). Jika Weekly kosong tetapi Daily diisi, pakai angka Daily (hanya untuk tanggal laporan) */
+    /* "Terjual": hanya dari penjualan Weekly bertanggal report (semua proyek). Angka "hari ini" di Daily tidak dipakai karena bisa tertinggal dari tanggal sebelumnya */
     T.hari = [0, 0]; rows.forEach(x => { const W = S.weekly && S.weekly[x.p.nama], l = W ? wkHit(W.jual).filter(r => r.tanggal === tgl) : [];
       const wk = [l.reduce((a, r) => a + (+r.jumlah || 0), 0), wkNilai(l)];
-      x.hari = wk[0] || lain ? wk : x.hari; T.hari[0] += x.hari[0]; T.hari[1] += x.hari[1]; });
+      x.hari = wk; T.hari[0] += x.hari[0]; T.hari[1] += x.hari[1]; });
     const batalHari = s2L("batal").filter(x => x.tanggal === tgl && dipilih(x));
     const pindahHari = s2L("pindah").filter(x => x.tanggal === tgl && dipilih(x)), gantiHari = s2L("ganti").filter(x => x.tanggal === tgl && dipilih(x));
     const teksPindah = l => `*Pindah Unit : ${l.length} Unit (${l.map(b => `${b.kodeLama || "?"} → ${b.kode || "?"}`).join(" & ")})*`;
