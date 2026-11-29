@@ -124,17 +124,6 @@ table { width: 100%; border-collapse: collapse; }
 .um-t .um-u { white-space: nowrap; }
 .um-t .um-b { padding: 6px 10px; font-size: 12.5px; }
 .um-t .um-del { color: var(--red); }
-/* HP: tiap user tampil sebagai kartu (label di kiri, isian di kanan) */
-@media (max-width: 760px) {
-  .um-t, .um-t tbody, .um-t tr, .um-t td { display: block; width: 100%; box-sizing: border-box; min-width: 0 !important; }
-  .um-t { border: 0; } .um-t thead { display: none; }
-  .um-t tr { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 12px; padding: 6px 10px; background: var(--bg); }
-  .um-t td { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 8px; border: 0 !important; padding: 6px 0 !important; text-align: left !important; }
-  .um-t td::before { content: attr(data-lbl); font-size: 12px; font-weight: 700; color: var(--muted); }
-  .um-t td:not([data-lbl]) { display: flex; gap: 8px; justify-content: flex-end; padding-top: 8px !important; border-top: 1px solid var(--line) !important; }
-  .um-t td.um-u { font-size: 15px; } .um-t td.c input { justify-self: start; }
-  .um-t .um-dd summary { width: 100%; }
-}
 .um-t select, .um-t input[type=text], .um-t input[type=password] { width: 100%; }
 .um-dd > summary { font-weight: 600; }
 .um-dd > summary[aria-disabled] { pointer-events: none; opacity: .75; }
@@ -4535,7 +4524,7 @@ const LEBAR_DASH = 1240;
 function pasHP() {
   const view = document.getElementById("view");
   /* matchMedia memakai lebar layar asli; innerWidth bisa ikut melebar kalau isi halaman lebih lebar dari layar */
-  const pas = window.matchMedia("(max-width: 899.98px)").matches && !!findTab(current());
+  const pas = window.matchMedia("(max-width: 899.98px)").matches && (!!findTab(current()) || current() === "users");
   view.classList.toggle("fit", pas);
   if (!pas) { view.style.zoom = ""; return; }
   view.style.zoom = "0.1"; /* kecilkan dulu supaya lebar area terbaca tanpa terdorong isi halaman */
