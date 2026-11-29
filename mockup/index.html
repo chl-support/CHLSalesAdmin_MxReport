@@ -124,6 +124,17 @@ table { width: 100%; border-collapse: collapse; }
 .um-t .um-u { white-space: nowrap; }
 .um-t .um-b { padding: 6px 10px; font-size: 12.5px; }
 .um-t .um-del { color: var(--red); }
+/* HP: tiap user tampil sebagai kartu (label di kiri, isian di kanan) */
+@media (max-width: 760px) {
+  .um-t, .um-t tbody, .um-t tr, .um-t td { display: block; width: 100%; box-sizing: border-box; min-width: 0 !important; }
+  .um-t { border: 0; } .um-t thead { display: none; }
+  .um-t tr { border: 1px solid var(--line); border-radius: 10px; margin: 0 0 12px; padding: 6px 10px; background: var(--bg); }
+  .um-t td { display: grid; grid-template-columns: 110px minmax(0, 1fr); align-items: center; gap: 8px; border: 0 !important; padding: 6px 0 !important; text-align: left !important; }
+  .um-t td::before { content: attr(data-lbl); font-size: 12px; font-weight: 700; color: var(--muted); }
+  .um-t td:not([data-lbl]) { display: flex; gap: 8px; justify-content: flex-end; padding-top: 8px !important; border-top: 1px solid var(--line) !important; }
+  .um-t td.um-u { font-size: 15px; } .um-t td.c input { justify-self: start; }
+  .um-t .um-dd summary { width: 100%; }
+}
 .um-t select, .um-t input[type=text], .um-t input[type=password] { width: 100%; }
 .um-dd > summary { font-weight: 600; }
 .um-dd > summary[aria-disabled] { pointer-events: none; opacity: .75; }
@@ -4442,12 +4453,12 @@ function viewUsers() {
     return `<details class="dr-dd um-dd" ${dis ? "" : ""}><summary${dis ? ' aria-disabled="true"' : ""}>${esc(x.role === "VIEWER" ? "Semua (lihat saja)" : lbl)}</summary>${dis ? "" : `<div class="dr-dd-list">
       <label class="dr-all"><input type="checkbox" data-umall="${i}" ${sel ? "" : "checked"}> Semua proyek</label>
       ${P.map(n => `<label><input type="checkbox" data-ump="${i}" value="${esc(n.toLowerCase())}" ${sel && sel.has(n.toLowerCase()) ? "checked" : ""}> ${esc(n)}</label>`).join("")}</div>`}</details>`; };
-  const baris = (x, i) => `<tr data-umrow="${i}"><td class="um-u">${x.baru ? `<input type="text" id="umu-${i}" data-umf="u" value="${esc(x.u || "")}" placeholder="mis. admin.proyek">` : `<b>${esc(x.u)}</b>`}</td>
-    <td><input type="text" id="umn-${i}" data-umf="nama" value="${esc(x.nama || "")}" placeholder="Nama yang tampil"></td>
-    <td><select id="umr-${i}" data-umf="role" ${x.u === "admin.chl" ? "disabled" : ""}><option value="ADMIN" ${x.role !== "VIEWER" ? "selected" : ""}>${x.u === "admin.chl" ? "Super Admin / IT" : "Admin"}</option><option value="VIEWER" ${x.role === "VIEWER" ? "selected" : ""}>Viewer (lihat saja)</option></select></td>
-    <td>${akses(x, i)}</td>
-    <td class="c"><input type="checkbox" id="umk-${i}" data-umf="kunciStok" ${x.kunciStok ? "checked" : ""} ${x.proyek && x.role !== "VIEWER" ? "" : "disabled"} title="Admin proyek tidak bisa mengubah total stok"></td>
-    <td>${x.baru ? `<input type="password" id="umpw-${i}" data-umf="pw" placeholder="Password (min. 6)" autocomplete="new-password">` : `<button type="button" class="btn sec um-b" data-umreset="${esc(x.u)}">Reset password</button>`}</td>
+  const baris = (x, i) => `<tr data-umrow="${i}"><td class="um-u" data-lbl="Username">${x.baru ? `<input type="text" id="umu-${i}" data-umf="u" value="${esc(x.u || "")}" placeholder="mis. admin.proyek">` : `<b>${esc(x.u)}</b>`}</td>
+    <td data-lbl="Nama yang tampil"><input type="text" id="umn-${i}" data-umf="nama" value="${esc(x.nama || "")}" placeholder="Nama yang tampil"></td>
+    <td data-lbl="Peran"><select id="umr-${i}" data-umf="role" ${x.u === "admin.chl" ? "disabled" : ""}><option value="ADMIN" ${x.role !== "VIEWER" ? "selected" : ""}>${x.u === "admin.chl" ? "Super Admin / IT" : "Admin"}</option><option value="VIEWER" ${x.role === "VIEWER" ? "selected" : ""}>Viewer (lihat saja)</option></select></td>
+    <td data-lbl="Akses proyek">${akses(x, i)}</td>
+    <td class="c" data-lbl="Kunci stok"><input type="checkbox" id="umk-${i}" data-umf="kunciStok" ${x.kunciStok ? "checked" : ""} ${x.proyek && x.role !== "VIEWER" ? "" : "disabled"} title="Admin proyek tidak bisa mengubah total stok"></td>
+    <td data-lbl="Password">${x.baru ? `<input type="password" id="umpw-${i}" data-umf="pw" placeholder="Password (min. 6)" autocomplete="new-password">` : `<button type="button" class="btn sec um-b" data-umreset="${esc(x.u)}">Reset password</button>`}</td>
     <td class="nowrap"><button type="button" class="btn um-b" data-umsave="${i}">Simpan</button>${x.u === "admin.chl" ? "" : x.baru ? ` <button type="button" class="btn sec um-b" data-umbatal="${i}">Batal</button>` : ` <button type="button" class="btn sec um-b um-del" data-umdel="${esc(x.u)}">Hapus</button>`}</td></tr>`;
   const L = umList.slice(); if (umBaru) L.push(umBaru);
   return `<div class="page gut"><div class="rhead"><div><div class="crumb"><a href="#laporan">Property Sales Dashboard</a> / Manajemen User</div><h2>Manajemen User</h2>
