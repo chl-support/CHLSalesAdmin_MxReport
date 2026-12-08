@@ -2555,6 +2555,21 @@ function teksDailyReport(bagian = "semua") {
       g.sort((a, b) => rank(a.lbl) - rank(b.lbl));
       t += `\n\n======================\nNote :\n*Hold Reserved :*\n` + g.map(e => `${e.lbl} : ${e.items.length} Unit (${e.items.map(h => `${h.kode || "?"} / ${rpPendek(h.tandaJadi || 0)}`).join(", ")})`).join("\n") + `\n======================`;
     }
+    /* Rincian Batal per proyek (tanggal report): Nama, Unit, SO Date (tanggal kontrak di Weekly), Alasan */
+    const BLN3 = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+    const tglPj = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${BLN3[+m[2] - 1]}-${m[1]}` : "-"; };
+    const rinciBatal = rows.map(x => {
+      const W = S.weekly && S.weekly[x.p.nama], jualW = W ? (W.jual || []) : [];
+      const l = [...batalHari.filter(b => b.proyekId === x.p.id).map(b => ({ unit: b.kode, ket: b.ket })), ...batalWk[x.p.id]];
+      if (!l.length) return "";
+      const isi = l.map((b, i) => { const u = String(b.unit || b.kode || "").trim(), ku = kd(u);
+        const jl = jualW.filter(r => kd(r.unit) === ku && (!r.tanggal || r.tanggal <= tgl)).sort((a, c) => String(c.tanggal || "").localeCompare(String(a.tanggal || "")))[0] || {};
+        const bw = (W ? (W.batal || []) : []).find(r => kd(r.unit) === ku && r.tanggal === tgl) || {};
+        const nama = b.konsumen || bw.konsumen || jl.konsumen || "-", alasan = String(b.ket || bw.ket || "-").replace(/\s*\n\s*/g, "; ");
+        return `${i + 1}. Nama      : ${nama}\n    Unit         : ${u || "-"}\n    SO Date   : ${tglPj(jl.tanggal)}\n    Alasan     : ${alasan}`; }).join("\n\n");
+      return `*${x.p.nama.toUpperCase()}*\nBatal ${l.reduce((a, b) => a + (+b.jumlah || 1), 0)} Unit\n\nAlasan Pembatalan\n${isi}`;
+    }).filter(Boolean);
+    if (rinciBatal.length) t += `\n\n======================\n` + rinciBatal.join("\n\n") + `\n======================`;
     /* Report BAST: laporan terakhir pada/sebelum hari ini */
     const dBast = laporanPada(lain ? tgl : todayISO()) || dates()[0];
     let tb = "";
