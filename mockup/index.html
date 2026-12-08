@@ -366,6 +366,7 @@ tr.row-cat .cat-cb { color: var(--purple); }
 .dr-tglw input { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); }
 .dr-tgl0 { font: inherit; font-size: 12px; border: 0; background: none; color: var(--blue); text-decoration: underline; cursor: pointer; padding: 0; }
 .dr-tgln { font-size: 12px; color: var(--muted); width: 100%; }
+.dr-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95em; background: none; padding: 0; white-space: pre; }
 .dr-side { margin: 10px 0 0 12px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--blue); background: var(--bg); border: 1.5px solid var(--gold); border-radius: 6px; padding: 7px 10px; cursor: pointer; text-align: left; }
 .dr-side:hover { background: var(--side-hover); }
 .rhead .btn[data-dr] { align-self: center; }
@@ -2566,7 +2567,9 @@ function teksDailyReport(bagian = "semua") {
         const jl = jualW.filter(r => kd(r.unit) === ku && (!r.tanggal || r.tanggal <= tgl)).sort((a, c) => String(c.tanggal || "").localeCompare(String(a.tanggal || "")))[0] || {};
         const bw = (W ? (W.batal || []) : []).find(r => kd(r.unit) === ku && r.tanggal === tgl) || {};
         const nama = b.konsumen || bw.konsumen || jl.konsumen || "-", alasan = String(b.ket || bw.ket || "-").replace(/\s*\n\s*/g, "; ");
-        return `${i + 1}. Nama      : ${nama}\n    Unit         : ${u || "-"}\n    SO Date   : ${tglPj(jl.tanggal)}\n    Alasan     : ${alasan}`; }).join("\n\n");
+        /* Label dalam huruf monospace WhatsApp (`...`) supaya titik dua sejajar */
+        const no = `${i + 1}.`.padEnd(4, " "), sp = "    ";
+        return `\`${no}Nama    :\` ${nama}\n\`${sp}Unit    :\` ${u || "-"}\n\`${sp}SO Date :\` ${tglPj(jl.tanggal)}\n\`${sp}Alasan  :\` ${alasan}`; }).join("\n\n");
       return `*${x.p.nama.toUpperCase()}*\nBatal ${l.reduce((a, b) => a + (+b.jumlah || 1), 0)} Unit\n\nAlasan Pembatalan\n${isi}`;
     }).filter(Boolean);
     if (rinciBatal.length) t += `\n\n======================\n` + rinciBatal.join("\n\n") + `\n======================`;
@@ -2594,7 +2597,7 @@ function teksDailyReport(bagian = "semua") {
   });
 }
 /* Pratinjau: *teks* (format WhatsApp) ditampilkan tebal */
-const drHTML = t => esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>");
+const drHTML = t => esc(t).replace(/\*([^*\n]+)\*/g, "<b>$1</b>").replace(/`([^`\n]+)`/g, '<code class="dr-mono">$1</code>');
 function drTab(edit) {
   const ta = document.getElementById("drText"), pv = document.getElementById("drPrev");
   if (!edit) pv.innerHTML = drHTML(ta.value);
