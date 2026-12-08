@@ -373,6 +373,7 @@ tr.row-cat .cat-cb { color: var(--purple); }
 .dr-pb-k input { flex: 1; font: inherit; font-weight: 400; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); }
 .dr-box .dr-pb textarea { font-family: inherit !important; height: auto !important; min-height: 86px; max-height: 140px; flex: none; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); resize: vertical; }
 .dr-pb-a { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; } .dr-pb-a .btn { padding: 6px 12px; font-size: 12.5px; }
+input.so-oto { color: var(--muted); font-style: italic; }
 .dr-side { margin: 10px 0 0 12px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--blue); background: var(--bg); border: 1.5px solid var(--gold); border-radius: 6px; padding: 7px 10px; cursor: pointer; text-align: left; }
 .dr-side:hover { background: var(--side-hover); }
 .rhead .btn[data-dr] { align-self: center; }
@@ -2166,8 +2167,8 @@ function exportSalesExcel() {
   const nmP = x => namaProyekSales(x.proyekId);
   lembar("Catatan proyek", "CATATAN PROYEK", ["Proyek", "Grup", "Catatan", "Di dashboard"],
     list.map(p => [p.nama, p.grup, p.catatan || "", p.catatanTampil === false ? "Disembunyikan" : "Tampil"]), [], [22, 34, 70, 15]);
-  lembar("Batal", "BATAL", ["Tanggal", "Proyek", "Kode unit", "Nilai (Rp)", "Keterangan"],
-    urutkan(S.sales2.batal).map(x => [ddmmyyyy(x.tanggal), nmP(x), x.kode || "", rpC(x.rp), x.ket || ""]), [3], [12, 22, 16, 18, 45]);
+  lembar("Batal", "BATAL", ["Tanggal", "Proyek", "Kode unit", "SO Date", "Nilai (Rp)", "Keterangan"],
+    urutkan(S.sales2.batal).map(x => [ddmmyyyy(x.tanggal), nmP(x), x.kode || "", x.soDate ? ddmmyyyy(x.soDate) : "", rpC(x.rp), x.ket || ""]), [4], [12, 22, 16, 12, 18, 45]);
   lembar("Hold Reserved", "HOLD RESERVED", ["Tanggal", "Proyek", "Kode unit", "Harga unit (Rp)", "Tanda jadi (Rp)", "Keterangan"],
     urutkan(S.sales2.hold).map(x => [ddmmyyyy(x.tanggal), nmP(x), x.kode || "", rpC(x.harga), rpC(x.tandaJadi), x.ket || ""]), [3, 4], [12, 22, 16, 18, 18, 45]);
   lembar("Pindah Unit", "PINDAH UNIT", ["Tanggal", "Proyek", "Kode unit lama", "Harga unit (Rp)", "Kode unit baru", "Harga unit (Rp)", "Keterangan"],
@@ -2277,7 +2278,12 @@ function daftarBatalHold(d) {
       <label for="f-${j}-sampai">Sampai <input type="date" id="f-${j}-sampai" data-fbh="${j}" data-fk="sampai" value="${fBH[j].sampai}"></label>
       <button type="button" class="btn sec" data-fbhreset="${j}" ${aktif ? "" : "disabled"}>Semua tanggal</button>
       <span class="bh-count">${aktif ? `Menampilkan ${n} dari ${list.length} ${satuan}` : `${list.length} ${satuan}`}</span></div>`; };
-  const batal = (d.batal || []).filter(x => lolos("batal", x)).map(x => row("batal", x, `<td>${txt("batal", x, "kode", "OR-OD3-012")}</td><td>${rpIn("batal", x, "rp")}</td><td>${txt("batal", x, "ket")}</td>`)).join("");
+  /* SO Date: tanggal unit terjual. Jika kosong, diisi otomatis dari tanggal kontrak penjualan unit yang sama di Weekly */
+  const soDate = x => { if (x.soDate) return { v: x.soDate, oto: false }; const k = String(x.kode || "").toUpperCase().replace(/\s+/g, ""); if (!k) return { v: "", oto: false };
+    const W = S.weekly && S.weekly[namaProyekSales(x.proyekId)], j = W ? (W.jual || []).filter(r => String(r.unit || "").toUpperCase().replace(/\s+/g, "") === k && (!r.tanggal || !x.tanggal || r.tanggal <= x.tanggal)).sort((a, b) => String(b.tanggal || "").localeCompare(String(a.tanggal || "")))[0] : null;
+    return { v: (j && j.tanggal) || "", oto: !!(j && j.tanggal) }; };
+  const soIn = x => { const o = soDate(x); return `<input type="date" id="bh-batal-${x.id}-soDate" data-bh="batal" data-id="${x.id}" data-f="soDate" value="${o.v}" class="${o.oto ? "so-oto" : ""}" title="${o.oto ? "Otomatis dari tanggal kontrak di Weekly (ubah jika perlu)" : "Tanggal unit terjual (SO Date)"}">`; };
+  const batal = (d.batal || []).filter(x => lolos("batal", x)).map(x => row("batal", x, `<td>${txt("batal", x, "kode", "OR-OD3-012")}</td><td>${soIn(x)}</td><td>${rpIn("batal", x, "rp")}</td><td>${txt("batal", x, "ket")}</td>`)).join("");
   const hold = (d.hold || []).filter(x => lolos("hold", x)).map(x => row("hold", x, `<td>${txt("hold", x, "kode", "NS-NR1-06")}</td><td>${rpIn("hold", x, "harga")}</td><td>${rpIn("hold", x, "tandaJadi")}</td><td>${txt("hold", x, "ket")}</td>`)).join("");
   const pindah = (d.pindah || []).filter(x => lolos("pindah", x)).map(x => row("pindah", x, `<td>${txt("pindah", x, "kodeLama", "A5-02")}</td><td>${rpIn("pindah", x, "hargaLama")}</td><td>${txt("pindah", x, "kode", "A5-06")}</td><td>${rpIn("pindah", x, "harga")}</td><td>${txt("pindah", x, "ket")}</td>`)).join("");
   const ganti = (d.ganti || []).filter(x => lolos("ganti", x)).map(x => row("ganti", x, `<td>${txt("ganti", x, "kode", "B4-10")}</td><td>${txt("ganti", x, "bayarLama", "KPR")}</td><td>${rpIn("ganti", x, "hargaLama")}</td><td>${txt("ganti", x, "bayarBaru", "Cash Bertahap")}</td><td>${rpIn("ganti", x, "harga")}</td><td>${txt("ganti", x, "ket")}</td>`)).join("");
@@ -2292,7 +2298,7 @@ function daftarBatalHold(d) {
     <div class="bh-box"><div class="bh-head"><div><h3>Batal</h3><div class="desc">Satu baris per unit yang batal. Tampil di kartu “Batal bulan …” sesuai bulan tanggalnya. Angka penjualan di tabel atas tidak berubah otomatis.</div></div>
       <button class="btn sec" id="addBatal" type="button">Tambah unit batal</button></div>
       ${bar("batal", d.batal || [], "unit")}
-      <div class="tbl-wrap"><table class="edit bh-t"><thead><tr><th>Tanggal</th><th>Proyek</th><th>Kode unit</th><th>Nilai (Rp)</th><th>Keterangan</th><th></th></tr></thead>
+      <div class="tbl-wrap"><table class="edit bh-t"><thead><tr><th>Tanggal</th><th>Proyek</th><th>Kode unit</th><th>SO Date<br><small>(unit terjual)</small></th><th>Nilai (Rp)</th><th>Keterangan</th><th></th></tr></thead>
       <tbody>${batal || kosong(6, (d.batal || []).length ? "Tidak ada unit batal pada rentang tanggal ini." : "Belum ada unit batal.")}</tbody></table></div></div>
     <div class="bh-box"><div class="bh-head"><div><h3>Hold Reserved</h3><div class="desc">Unit yang ditahan dan belum di-create ke sistem. Tetap tercantum sampai dihapus manual (klik ×) setelah di-create. Tidak dihitung sebagai penjualan.</div></div>
       <button class="btn sec" id="addHold" type="button">Tambah unit hold</button></div>
@@ -2571,7 +2577,7 @@ function teksDailyReport(bagian = "semua") {
     const tglPj = iso => { const m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}-${BLN3[+m[2] - 1]}-${m[1]}` : "-"; };
     const rinciBatal = rows.map(x => {
       const W = S.weekly && S.weekly[x.p.nama], jualW = W ? (W.jual || []) : [];
-      const l = [...batalHari.filter(b => b.proyekId === x.p.id).map(b => ({ unit: b.kode, ket: b.ket })), ...batalWk[x.p.id]];
+      const l = [...batalHari.filter(b => b.proyekId === x.p.id).map(b => ({ unit: b.kode, ket: b.ket, soDate: b.soDate })), ...batalWk[x.p.id]];
       if (!l.length) return "";
       const isi = l.map((b, i) => { const u = String(b.unit || b.kode || "").trim(), ku = kd(u);
         const jl = jualW.filter(r => kd(r.unit) === ku && (!r.tanggal || r.tanggal <= tgl)).sort((a, c) => String(c.tanggal || "").localeCompare(String(a.tanggal || "")))[0] || {};
@@ -2579,7 +2585,7 @@ function teksDailyReport(bagian = "semua") {
         const nama = b.konsumen || bw.konsumen || jl.konsumen || "-", alasan = String(b.ket || bw.ket || "-").replace(/\s*\n\s*/g, "; ");
         /* Label dalam huruf monospace WhatsApp (`...`) supaya titik dua sejajar */
         const no = `${i + 1}.`.padEnd(4, " "), sp = "    ";
-        return `\`${no}Nama    :\` ${nama}\n\`${sp}Unit    :\` ${u || "-"}\n\`${sp}SO Date :\` ${tglPj(jl.tanggal)}\n\`${sp}Alasan  :\` ${alasan}`; }).join("\n\n");
+        return `\`${no}Nama    :\` ${nama}\n\`${sp}Unit    :\` ${u || "-"}\n\`${sp}SO Date :\` ${tglPj(b.soDate || jl.tanggal)}\n\`${sp}Alasan  :\` ${alasan}`; }).join("\n\n");
       return `*${x.p.nama.toUpperCase()}*\nBatal ${l.reduce((a, b) => a + (+b.jumlah || 1), 0)} Unit\n\nAlasan Pembatalan\n${isi}`;
     }).filter(Boolean);
     const tBatal = rinciBatal.length ? `Report Batal\nTanggal (${ddmmyyyy(tgl)})\n\n` + rinciBatal.join("\n\n") : "";
