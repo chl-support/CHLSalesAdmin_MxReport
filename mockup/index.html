@@ -866,7 +866,7 @@ a.rcard:hover { border-color: var(--gold); }
     <div class="dr-head"><h2 id="drTitle">Daily Report</h2><button type="button" class="dr-x" id="drClose" aria-label="Tutup">×</button></div>
     <p class="desc" id="drDesc"></p>
     <div class="dr-mode" role="group" aria-label="Isi report"><span class="dr-ml">Isi report</span>
-      <button type="button" data-drm="semua" class="on">Gabungan</button><button type="button" data-drm="jual">Daily Report Penjualan</button><button type="button" data-drm="bast">Report BAST</button></div>
+      <button type="button" data-drm="semua" class="on">Gabungan</button><button type="button" data-drm="jual">Daily Report Penjualan</button><button type="button" data-drm="batal">Report Batal</button><button type="button" data-drm="bast">Report BAST</button></div>
     <div class="dr-mode dr-proy" id="drProy" role="group" aria-label="Proyek yang dikirim"></div>
     <div class="dr-mode dr-tglw"><label class="dr-ml" for="drTgl">Tanggal report</label><input type="date" id="drTgl"><button type="button" class="dr-tgl0" id="drTgl0" hidden>Kembali ke tanggal laporan</button><span class="dr-tgln" id="drTglNote"></span></div>
     <div class="dr-tabs" role="tablist"><button type="button" class="on" id="drTabPrev">Pratinjau</button><button type="button" id="drTabEdit">Edit teks</button></div>
@@ -2572,6 +2572,8 @@ function teksDailyReport(bagian = "semua") {
         return `\`${no}Nama    :\` ${nama}\n\`${sp}Unit    :\` ${u || "-"}\n\`${sp}SO Date :\` ${tglPj(jl.tanggal)}\n\`${sp}Alasan  :\` ${alasan}`; }).join("\n\n");
       return `*${x.p.nama.toUpperCase()}*\nBatal ${l.reduce((a, b) => a + (+b.jumlah || 1), 0)} Unit\n\nAlasan Pembatalan\n${isi}`;
     }).filter(Boolean);
+    const tBatal = rinciBatal.length ? `Report Batal\nTanggal (${ddmmyyyy(tgl)})\n\n` + rinciBatal.join("\n\n") : "";
+    if (bagian === "batal") return tBatal || `Report Batal\nTanggal (${ddmmyyyy(tgl)})\n\nTidak ada batal pada tanggal ini.`;
     if (rinciBatal.length) t += `\n\n======================\n` + rinciBatal.join("\n\n") + `\n======================`;
     /* Report BAST: laporan terakhir pada/sebelum hari ini */
     const dBast = laporanPada(lain ? tgl : todayISO()) || dates()[0];
