@@ -370,6 +370,13 @@ tr.row-cat .cat-cb { color: var(--purple); }
 .dr-pb { flex-direction: column; align-items: stretch !important; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
 .dr-pb-h { display: flex; align-items: baseline; gap: 8px; } .dr-pb-h small { color: var(--muted); font-size: 12px; }
 .dr-pb-k { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.dr-kp { flex: 1; } .dr-kp summary { font-weight: 600; }
+.dr-kp .dr-dd-list { min-width: 280px; max-height: 320px; } .dr-kp-r { display: flex !important; align-items: center; gap: 8px; justify-content: flex-start !important; }
+.dr-pb .dr-kp-r input[type=checkbox] { flex: none !important; width: 16px !important; min-width: 0 !important; margin: 0 !important; } .dr-pb .dr-kp-r span { flex: 1 1 auto; text-align: left !important; font-weight: 600; }
+.dr-pb .dr-kp .dr-kp-x { border: 0; border-radius: 4px; background: none; padding: 0 6px; font-size: 16px; line-height: 1; color: var(--red); }
+.dr-kp-r span { flex: 1; } .dr-kp-x { border: 0; background: none; color: var(--red); font-size: 16px; cursor: pointer; padding: 0 4px; }
+.dr-kp-add { display: flex; gap: 6px; padding: 8px 10px 4px; border-top: 1px solid var(--line); margin-top: 4px; }
+.dr-kp-add input { flex: 1; font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); } .dr-pb .dr-kp-add .btn { padding: 4px 10px; font-size: 12.5px; border-radius: 6px; }
 .dr-pb-k input { flex: 1; font: inherit; font-weight: 400; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); }
 .dr-box .dr-pb textarea { font-family: inherit !important; height: auto !important; min-height: 86px; max-height: 140px; flex: none; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); resize: vertical; }
 .dr-pb-a { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; } .dr-pb-a .btn { padding: 6px 12px; font-size: 12.5px; }
@@ -877,7 +884,7 @@ a.rcard:hover { border-color: var(--gold); }
     <div class="dr-mode dr-proy" id="drProy" role="group" aria-label="Proyek yang dikirim"></div>
     <div class="dr-mode dr-tglw"><label class="dr-ml" for="drTgl">Tanggal report</label><input type="date" id="drTgl"><button type="button" class="dr-tgl0" id="drTgl0" hidden>Kembali ke tanggal laporan</button><span class="dr-tgln" id="drTglNote"></span></div>
     <div class="dr-mode dr-pb"><div class="dr-pb-h"><span class="dr-ml">Pesan pembuka</span><small>dikirim terpisah, sebelum report</small></div>
-      <label class="dr-pb-k" for="drKepada">Kepada <input type="text" id="drKepada" placeholder="mis. Bapak. Al / Bapak. Setia"></label>
+      <div class="dr-pb-k"><span>Kepada</span><details class="dr-dd dr-kp" id="drKpDd"><summary id="drKpLbl">Pilih nama</summary><div class="dr-dd-list" id="drKpList"></div></details></div>
       <textarea id="drPembuka" rows="3" spellcheck="false" aria-label="Pesan pembuka"></textarea>
       <div class="dr-pb-a"><button type="button" class="btn sec" id="drPbCopy">Salin pembuka</button><button type="button" class="btn sec" id="drPbWA">Kirim pembuka ke WhatsApp</button></div></div>
     <div class="dr-tabs" role="tablist"><button type="button" class="on" id="drTabPrev">Pratinjau</button><button type="button" id="drTabEdit">Edit teks</button></div>
@@ -2668,9 +2675,27 @@ function drTglSet(v) {
 }
 /* Pesan pembuka WhatsApp: salam sesuai jam, nama penerima (disimpan), daftar proyek yang dipilih */
 const DR_KEPADA0 = "Bapak. Al / Bapak. Setia";
+/* Daftar nama penerima (bisa ditambah/dihapus) dan nama yang dipilih untuk pesan pembuka */
+const drNamaList = () => Array.isArray(S.drNama) && S.drNama.length ? S.drNama : ["Bapak. Al", "Bapak. Setia"];
+const drNamaPilih = () => { const L = drNamaList(); return Array.isArray(S.drNamaPilih) ? S.drNamaPilih.filter(n => L.includes(n)) : L.slice(); };
+function drKpGambar() {
+  const L = drNamaList(), P = drNamaPilih(), dd = document.getElementById("drKpDd");
+  document.getElementById("drKpLbl").textContent = P.length ? P.join(" / ") : "Pilih nama";
+  document.getElementById("drKpList").innerHTML = L.map((n, i) => `<label class="dr-kp-r"><input type="checkbox" data-kpn="${i}" ${P.includes(n) ? "checked" : ""}> <span>${esc(n)}</span><button type="button" class="dr-kp-x" data-kpdel="${i}" title="Hapus nama" aria-label="Hapus ${esc(n)}">×</button></label>`).join("")
+    + `<div class="dr-kp-add"><input type="text" id="drKpBaru" placeholder="Tambah nama, mis. Ibu. Rina"><button type="button" class="btn sec" id="drKpTambah">Tambah</button></div>`;
+  const ubah = () => { S.drKepada = drNamaPilih().join(" / "); save(); drKpGambar(); dd.open = true; document.getElementById("drPembuka").value = drPembukaTeks(); };
+  dd.querySelectorAll("[data-kpn]").forEach(c => c.onchange = () => { const n = L[+c.dataset.kpn], P2 = drNamaPilih().filter(x => x !== n); if (c.checked) P2.push(n);
+    S.drNamaPilih = L.filter(x => P2.includes(x)); ubah(); });
+  dd.querySelectorAll("[data-kpdel]").forEach(b => b.onclick = e => { e.preventDefault(); const n = L[+b.dataset.kpdel]; if (!confirm(`Hapus nama "${n}" dari daftar?`)) return;
+    S.drNama = L.filter(x => x !== n); S.drNamaPilih = drNamaPilih().filter(x => x !== n); ubah(); });
+  const tambah = () => { const v = document.getElementById("drKpBaru").value.trim(); if (!v) return; if (L.includes(v)) { toast("Nama sudah ada"); return; }
+    S.drNama = [...L, v]; S.drNamaPilih = [...drNamaPilih(), v]; ubah(); setTimeout(() => { const i = document.getElementById("drKpBaru"); if (i) i.focus(); }, 0); };
+  document.getElementById("drKpTambah").onclick = tambah;
+  document.getElementById("drKpBaru").onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); tambah(); } };
+}
 function drPembukaTeks() {
   const j = new Date().getHours(), salam = j < 11 ? "Pagi" : j < 15 ? "Siang" : j < 18 ? "Sore" : "Malam";
-  const kepada = (S.drKepada != null ? S.drKepada : DR_KEPADA0).trim();
+  const kepada = drNamaPilih().join(" / ");
   const pil = drProyekPilih(), P = S.sales2.proyek.filter(p => p.aktif && (!pil || pil.has(p.id))).sort(byUrut), out = [], sudah = new Set();
   P.forEach(p => { if (sudah.has(p.id)) return; const mk = merek(p.grup);
     if (mk) { P.filter(q => merek(q.grup) === mk).forEach(q => sudah.add(q.id)); out.push(mk.toUpperCase()); return; }
@@ -2681,10 +2706,11 @@ function drPembukaTeks() {
   const daftar = out.length > 1 ? out.slice(0, -1).join(", ") + " & " + out[out.length - 1] : (out[0] || "");
   return `Selamat ${salam}${kepada ? " " + kepada : ""}\nTerlampir Report Sales ${daftar}.\nThanks🙏🏻`;
 }
-function drPembukaIsi() { const k = document.getElementById("drKepada"), t = document.getElementById("drPembuka");
-  k.value = S.drKepada != null ? S.drKepada : DR_KEPADA0; t.value = drPembukaTeks(); }
-document.getElementById("drKepada").oninput = e => { S.drKepada = e.target.value; document.getElementById("drPembuka").value = drPembukaTeks(); };
-document.getElementById("drKepada").onchange = () => save();
+function drPembukaIsi() {
+  /* Isian lama "Kepada" (teks) dipindah ke daftar nama */
+  if (!Array.isArray(S.drNamaPilih) && typeof S.drKepada === "string" && S.drKepada.trim()) { const n = S.drKepada.split("/").map(x => x.trim()).filter(Boolean);
+    S.drNama = [...new Set([...drNamaList(), ...n])]; S.drNamaPilih = n; }
+  drKpGambar(); document.getElementById("drPembuka").value = drPembukaTeks(); }
 document.getElementById("drPbCopy").onclick = () => navigator.clipboard.writeText(document.getElementById("drPembuka").value).then(() => toast("Pesan pembuka disalin")).catch(() => toast("Gagal menyalin"));
 document.getElementById("drPbWA").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(document.getElementById("drPembuka").value), "_blank", "noopener");
 function drSetel(kustom) {
