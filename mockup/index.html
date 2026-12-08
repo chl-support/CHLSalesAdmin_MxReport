@@ -367,6 +367,12 @@ tr.row-cat .cat-cb { color: var(--purple); }
 .dr-tgl0 { font: inherit; font-size: 12px; border: 0; background: none; color: var(--blue); text-decoration: underline; cursor: pointer; padding: 0; }
 .dr-tgln { font-size: 12px; color: var(--muted); width: 100%; }
 .dr-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95em; background: none; padding: 0; white-space: pre; }
+.dr-pb { flex-direction: column; align-items: stretch !important; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.dr-pb-h { display: flex; align-items: baseline; gap: 8px; } .dr-pb-h small { color: var(--muted); font-size: 12px; }
+.dr-pb-k { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.dr-pb-k input { flex: 1; font: inherit; font-weight: 400; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); }
+.dr-box .dr-pb textarea { font-family: inherit !important; height: auto !important; min-height: 86px; max-height: 140px; flex: none; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); resize: vertical; }
+.dr-pb-a { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; } .dr-pb-a .btn { padding: 6px 12px; font-size: 12.5px; }
 .dr-side { margin: 10px 0 0 12px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--blue); background: var(--bg); border: 1.5px solid var(--gold); border-radius: 6px; padding: 7px 10px; cursor: pointer; text-align: left; }
 .dr-side:hover { background: var(--side-hover); }
 .rhead .btn[data-dr] { align-self: center; }
@@ -869,6 +875,10 @@ a.rcard:hover { border-color: var(--gold); }
       <button type="button" data-drm="semua" class="on">Gabungan</button><button type="button" data-drm="jual">Daily Report Penjualan</button><button type="button" data-drm="batal">Report Batal</button><button type="button" data-drm="bast">Report BAST</button></div>
     <div class="dr-mode dr-proy" id="drProy" role="group" aria-label="Proyek yang dikirim"></div>
     <div class="dr-mode dr-tglw"><label class="dr-ml" for="drTgl">Tanggal report</label><input type="date" id="drTgl"><button type="button" class="dr-tgl0" id="drTgl0" hidden>Kembali ke tanggal laporan</button><span class="dr-tgln" id="drTglNote"></span></div>
+    <div class="dr-mode dr-pb"><div class="dr-pb-h"><span class="dr-ml">Pesan pembuka</span><small>dikirim terpisah, sebelum report</small></div>
+      <label class="dr-pb-k" for="drKepada">Kepada <input type="text" id="drKepada" placeholder="mis. Bapak. Al / Bapak. Setia"></label>
+      <textarea id="drPembuka" rows="3" spellcheck="false" aria-label="Pesan pembuka"></textarea>
+      <div class="dr-pb-a"><button type="button" class="btn sec" id="drPbCopy">Salin pembuka</button><button type="button" class="btn sec" id="drPbWA">Kirim pembuka ke WhatsApp</button></div></div>
     <div class="dr-tabs" role="tablist"><button type="button" class="on" id="drTabPrev">Pratinjau</button><button type="button" id="drTabEdit">Edit teks</button></div>
     <div class="dr-prev" id="drPrev" aria-label="Pratinjau Daily Report"></div>
     <textarea id="drText" spellcheck="false" aria-label="Teks Daily Report" hidden></textarea>
@@ -2634,7 +2644,7 @@ function drProyekGambar() {
   el.querySelectorAll("[data-drp]").forEach(b => b.onchange = () => {
     const id = b.dataset.drp; let s = drProyekPilih() ? new Set(drProyekPilih()) : new Set();
     if (!id) s = null; else { const v = isNaN(+id) ? id : (L.some(p => p.id === +id) ? +id : id); s.has(v) ? s.delete(v) : s.add(v); if (!s.size) s = null; }
-    drProyek = s; drProyekGambar();
+    drProyek = s; drProyekGambar(); document.getElementById("drPembuka").value = drPembukaTeks();
     const ta = document.getElementById("drText"), edit = !ta.hidden;
     drTeks = {}; ta.value = drTeks[drMode] = teksDailyReport(drMode); drTab(edit);
   });
@@ -2650,6 +2660,27 @@ function drTglSet(v) {
   drTgl = !v || v === S.sales2.tanggal ? null : v; drTglUI();
   const ta = document.getElementById("drText"), edit = !ta.hidden; drTeks = {}; ta.value = drTeks[drMode] = teksDailyReport(drMode); drTab(edit);
 }
+/* Pesan pembuka WhatsApp: salam sesuai jam, nama penerima (disimpan), daftar proyek yang dipilih */
+const DR_KEPADA0 = "Bapak. Al / Bapak. Setia";
+function drPembukaTeks() {
+  const j = new Date().getHours(), salam = j < 11 ? "Pagi" : j < 15 ? "Siang" : j < 18 ? "Sore" : "Malam";
+  const kepada = (S.drKepada != null ? S.drKepada : DR_KEPADA0).trim();
+  const pil = drProyekPilih(), P = S.sales2.proyek.filter(p => p.aktif && (!pil || pil.has(p.id))).sort(byUrut), out = [], sudah = new Set();
+  P.forEach(p => { if (sudah.has(p.id)) return; const mk = merek(p.grup);
+    if (mk) { P.filter(q => merek(q.grup) === mk).forEach(q => sudah.add(q.id)); out.push(mk.toUpperCase()); return; }
+    /* Proyek dengan kata akhir sama digabung, mis. BANARA & NARAYA SERPONG */
+    const akhir = p.nama.trim().split(/\s+/).pop().toLowerCase(), kel = P.filter(q => !merek(q.grup) && !sudah.has(q.id) && q.nama.trim().split(/\s+/).length > 1 && q.nama.trim().split(/\s+/).pop().toLowerCase() === akhir);
+    if (kel.length > 1) { kel.forEach(q => sudah.add(q.id)); out.push(kel.map(q => q.nama.trim().split(/\s+/).slice(0, -1).join(" ")).join(" & ").toUpperCase() + " " + akhir.toUpperCase()); return; }
+    sudah.add(p.id); out.push(p.nama.toUpperCase()); });
+  const daftar = out.length > 1 ? out.slice(0, -1).join(", ") + " & " + out[out.length - 1] : (out[0] || "");
+  return `Selamat ${salam}${kepada ? " " + kepada : ""}\nTerlampir Report Sales ${daftar}.\nThanks🙏🏻`;
+}
+function drPembukaIsi() { const k = document.getElementById("drKepada"), t = document.getElementById("drPembuka");
+  k.value = S.drKepada != null ? S.drKepada : DR_KEPADA0; t.value = drPembukaTeks(); }
+document.getElementById("drKepada").oninput = e => { S.drKepada = e.target.value; document.getElementById("drPembuka").value = drPembukaTeks(); };
+document.getElementById("drKepada").onchange = () => save();
+document.getElementById("drPbCopy").onclick = () => navigator.clipboard.writeText(document.getElementById("drPembuka").value).then(() => toast("Pesan pembuka disalin")).catch(() => toast("Gagal menyalin"));
+document.getElementById("drPbWA").onclick = () => window.open("https://wa.me/?text=" + encodeURIComponent(document.getElementById("drPembuka").value), "_blank", "noopener");
 function drSetel(kustom) {
   drKustom = kustom; const w = document.getElementById("drWrap");
   document.getElementById("drTitle").textContent = kustom ? kustom.judul : "Daily Report";
@@ -2667,7 +2698,7 @@ function bukaDailyReport() {
   if (!bolehDailyReport()) return;
   drSetel(null);
   const w = document.getElementById("drWrap"), ta = document.getElementById("drText");
-  drProyekGambar(); drTgl = null; drTglUI();
+  drProyekGambar(); drTgl = null; drTglUI(); drPembukaIsi();
   drTeks = {}; ta.value = drTeks[drMode] = teksDailyReport(drMode); ta.hidden = true;
   document.querySelectorAll("[data-drm]").forEach(b => { const on = b.dataset.drm === drMode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
   drTab(false);
