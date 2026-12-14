@@ -132,6 +132,8 @@ function forUser(state, user) {
     const s2 = Object.assign({}, state.sales2), ids = new Set((state.sales2.proyek || []).filter(p => ok(p.nama)).map(p => p.id));
     s2.proyek = (state.sales2.proyek || []).filter(p => ok(p.nama));
     ["batal", "hold", "pindah", "ganti"].forEach(j => { if (Array.isArray(state.sales2[j])) s2[j] = state.sales2[j].filter(x => ids.has(x.proyekId)); });
+    /* Bulan pertama ada catatan batal di Daily (semua proyek, per tahun): dipakai Cek kesesuaian agar hasilnya sama dengan Super Admin */
+    s2.batalAwal = {}; (state.sales2.batal || []).forEach(b => { const t = String(b.tanggal || ""), y = t.slice(0, 4); if (/^\d{4}-\d{2}/.test(t) && (!s2.batalAwal[y] || t < s2.batalAwal[y])) s2.batalAwal[y] = t; });
     out.sales2 = s2;
   }
   if (state.proyek) {

@@ -3330,7 +3330,7 @@ function mnCekList(P, th, b) {
   const kd = v => String(v || "").replace(/\s+/g, "").toUpperCase(), nM = v => v ? idn(M(v)) : "–", beda = (a, c) => a !== c;
   let semuaSama = true;
   /* Batal di Daily dicatat per unit sejak sistem dipakai: dibandingkan mulai bulan pertama ada catatan batal di Daily */
-  const bt0 = s2L("batal").map(x => String(x.tanggal)).filter(t => +t.slice(0, 4) === th).sort()[0], mb = bt0 ? +bt0.slice(5, 7) : b + 1;
+  const bt0 = [...s2L("batal").map(x => String(x.tanggal)), ((S.sales2 || {}).batalAwal || {})[th] || ""].filter(t => +t.slice(0, 4) === th).sort()[0], mb = bt0 ? +bt0.slice(5, 7) : b + 1;
   const rows = P.map(p => {
     const W0 = S.weekly && S.weekly[p.nama], W = W0 && ["jual", "batal", "hold"].some(j => (W0[j] || []).length) ? W0 : null;
     const sdBl = l => l.filter(r => +wkEf(r).slice(0, 4) === th && +wkEf(r).slice(5, 7) <= b);
