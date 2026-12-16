@@ -2599,7 +2599,8 @@ function teksDailyReport(bagian = "semua") {
       .map(g => `*${g.judul}*\nBatal ${g.u} Unit\n\n${g.t.join("\n\n")}`);
     const tBatal = rinciBatal.length ? `Report Batal\nTanggal (${ddmmyyyy(tgl)})\n\n` + rinciBatal.join("\n\n") : "";
     if (bagian === "batal") return tBatal || `Report Batal\nTanggal (${ddmmyyyy(tgl)})\n\nTidak ada batal pada tanggal ini.`;
-    if (rinciBatal.length) t += `\n\n======================\n` + rinciBatal.join("\n\n") + `\n======================`;
+    /* Rincian batal hanya ikut di Gabungan; "Daily Report Penjualan" tanpa rincian batal */
+    if (rinciBatal.length && bagian === "semua") t += `\n\n======================\n` + rinciBatal.join("\n\n") + `\n======================`;
     /* Report BAST: laporan terakhir pada/sebelum hari ini */
     const dBast = laporanPada(lain ? tgl : todayISO()) || dates()[0];
     let tb = "";
