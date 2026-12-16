@@ -2593,8 +2593,10 @@ function teksDailyReport(bagian = "semua") {
         /* Label dalam huruf monospace WhatsApp (`...`) supaya titik dua sejajar */
         const no = `${i + 1}.`.padEnd(4, " "), sp = "    ";
         return `\`${no}Nama    :\` ${nama}\n\`${sp}Unit    :\` ${u || "-"}\n\`${sp}SO Date :\` ${tglPj(b.soDate || jl.tanggal)}\n\`${sp}Alasan  :\` ${alasan}`; }).join("\n\n");
-      return `*${x.p.nama.toUpperCase()}*\nBatal ${l.reduce((a, b) => a + (+b.jumlah || 1), 0)} Unit\n\nAlasan Pembatalan\n${isi}`;
-    }).filter(Boolean);
+      return { judul: merek(x.p.grup) || x.p.nama, u: l.reduce((a, b) => a + (+b.jumlah || 1), 0), t: `*${x.p.nama.toUpperCase()}*\nAlasan Pembatalan\n${isi}` };
+    }).filter(Boolean).reduce((g, r) => { const e = g.find(z => z.judul === r.judul); if (e) { e.u += r.u; e.t.push(r.t); } else g.push({ judul: r.judul, u: r.u, t: [r.t] }); return g; }, [])
+      /* Judul: nama merek grup (mis. The Sanctuary Collection) atau nama proyek; lalu total batal, lalu rincian per proyek */
+      .map(g => `*${g.judul}*\nBatal ${g.u} Unit\n\n${g.t.join("\n\n")}`);
     const tBatal = rinciBatal.length ? `Report Batal\nTanggal (${ddmmyyyy(tgl)})\n\n` + rinciBatal.join("\n\n") : "";
     if (bagian === "batal") return tBatal || `Report Batal\nTanggal (${ddmmyyyy(tgl)})\n\nTidak ada batal pada tanggal ini.`;
     if (rinciBatal.length) t += `\n\n======================\n` + rinciBatal.join("\n\n") + `\n======================`;
