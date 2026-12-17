@@ -2686,9 +2686,10 @@ function drKpGambar() {
   document.getElementById("drKpLbl").textContent = P.length ? P.join(" / ") : "Pilih nama";
   document.getElementById("drKpList").innerHTML = L.map((n, i) => `<label class="dr-kp-r"><input type="checkbox" data-kpn="${i}" ${P.includes(n) ? "checked" : ""}> <span>${esc(n)}</span><button type="button" class="dr-kp-x" data-kpdel="${i}" title="Hapus nama" aria-label="Hapus ${esc(n)}">×</button></label>`).join("")
     + `<div class="dr-kp-add"><input type="text" id="drKpBaru" placeholder="Tambah nama, mis. Ibu. Rina"><button type="button" class="btn sec" id="drKpTambah">Tambah</button></div>`;
-  const ubah = () => { S.drKepada = drNamaPilih().join(" / "); save(); drKpGambar(); dd.open = true; document.getElementById("drPembuka").value = drPembukaTeks(); };
+  /* tutup: daftar langsung tertutup setelah nama dicentang; tambah/hapus nama tetap terbuka */
+  const ubah = (tutup) => { S.drKepada = drNamaPilih().join(" / "); save(); drKpGambar(); dd.open = !tutup; document.getElementById("drPembuka").value = drPembukaTeks(); };
   dd.querySelectorAll("[data-kpn]").forEach(c => c.onchange = () => { const n = L[+c.dataset.kpn], P2 = drNamaPilih().filter(x => x !== n); if (c.checked) P2.push(n);
-    S.drNamaPilih = L.filter(x => P2.includes(x)); ubah(); });
+    S.drNamaPilih = L.filter(x => P2.includes(x)); ubah(true); });
   dd.querySelectorAll("[data-kpdel]").forEach(b => b.onclick = e => { e.preventDefault(); const n = L[+b.dataset.kpdel]; if (!confirm(`Hapus nama "${n}" dari daftar?`)) return;
     S.drNama = L.filter(x => x !== n); S.drNamaPilih = drNamaPilih().filter(x => x !== n); ubah(); });
   const tambah = () => { const v = document.getElementById("drKpBaru").value.trim(); if (!v) return; if (L.includes(v)) { toast("Nama sudah ada"); return; }
