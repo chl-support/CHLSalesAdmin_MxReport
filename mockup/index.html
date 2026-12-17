@@ -2746,7 +2746,8 @@ document.addEventListener("click", e => { if (e.target.closest("[data-wktambahan
 document.addEventListener("click", e => { if (e.target.closest("[data-dr]")) { e.preventDefault(); setMenu(false); bukaDailyReport(); } });
 document.getElementById("drClose").onclick = tutupDailyReport;
 document.getElementById("drWrap").addEventListener("click", e => { if (e.target.id === "drWrap") tutupDailyReport();
-  const dd = document.querySelector("#drProy .dr-dd[open]"); if (dd && !dd.contains(e.target)) dd.open = false; });
+  /* Dropdown Proyek & Kepada tertutup saat klik di luar daftar */
+  document.querySelectorAll("#drProy .dr-dd[open], #drKpDd[open]").forEach(dd => { if (!dd.contains(e.target)) dd.open = false; }); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("drWrap").hidden) tutupDailyReport(); });
 document.getElementById("drTgl").onchange = e => { clearTimeout(window.drTglT); const v = e.target.value; window.drTglT = setTimeout(() => { if (v > S.sales2.tanggal) { toast(`Tanggal report paling akhir ${ddmmyyyy(S.sales2.tanggal)}`); drTglUI(); return; } drTglSet(v); }, 700); };
 document.getElementById("drTgl0").onclick = () => drTglSet(null);
