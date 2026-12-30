@@ -2483,7 +2483,23 @@ function rpPendek(v) {
 const merek = grup => { const i = String(grup || "").indexOf(" – "); return i < 0 ? null : grup.slice(i + 3).trim(); };
 const singkat = nama => nama.split(/\s+/).map(w => w[0]).join("").toUpperCase();
 /* bagian: "semua" (gabungan), "jual" (Daily Report penjualan + Hold) atau "bast" (Report BAST saja) */
+/* Tanda *Revised*: report yang sudah pernah dikirim (Salin / WhatsApp / Bagikan) untuk tanggal, isi & proyek yang sama,
+   lalu datanya berubah, mendapat tanda *Revised* di baris tanggal. Yang disimpan hanya sidik teks pertama yang dikirim. */
+const drKunci = bagian => { const pil = drProyekPilih(); return `${drTgl || S.sales2.tanggal}|${bagian}|${pil ? [...pil].sort().join(",") : "semua"}`; };
+const drSidik = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return String(h); };
 function teksDailyReport(bagian = "semua") {
+  const t = teksDailyReportDasar(bagian), k = (S.drKirim || {})[drKunci(bagian)];
+  return k && k !== drSidik(t) ? t.replace(/^(.*Tanggal \(\d{2}-\d{2}-\d{4}\))/m, "$1 *Revised*") : t;
+}
+function drCatatKirim() {
+  if (drKustom) return; const k = drKunci(drMode); S.drKirim = S.drKirim || {};
+  if (S.drKirim[k]) return;
+  S.drKirim[k] = drSidik(teksDailyReportDasar(drMode));
+  /* simpan 60 catatan terakhir saja */
+  const ks = Object.keys(S.drKirim); if (ks.length > 60) ks.sort().slice(0, ks.length - 60).forEach(x => delete S.drKirim[x]);
+  save();
+}
+function teksDailyReportDasar(bagian = "semua") {
   return denganID(() => {
     const tLap = S.sales2.tanggal, tgl = drTgl || tLap, lain = tgl !== tLap, m = bulanKe(tLap), bln = BULAN[m - 1];
     const pil = drProyekPilih(), dipilih = x => !pil || pil.has(x.proyekId);
@@ -2759,7 +2775,7 @@ document.getElementById("drTgl0").onclick = () => drTglSet(null);
 document.getElementById("drReset").onclick = () => { const ta = document.getElementById("drText");
   if (drKustom) ta.value = drKustom.buat(); else ta.value = drTeks[drMode] = teksDailyReport(drMode);
   drTab(false); toast("Teks dibuat ulang dari data terbaru"); };
-document.getElementById("drCopy").onclick = () => { const ta = document.getElementById("drText");
+document.getElementById("drCopy").onclick = () => { const ta = document.getElementById("drText"); drCatatKirim();
   /* Teks biasa (dengan *bintang*, untuk WhatsApp) + HTML tebal (untuk email/Word) */
   const html = `<div style="white-space:pre-wrap;font-family:Arial,sans-serif">${drHTML(ta.value)}</div>`;
   const tulis = window.ClipboardItem && navigator.clipboard.write
@@ -2767,9 +2783,9 @@ document.getElementById("drCopy").onclick = () => { const ta = document.getEleme
     : navigator.clipboard.writeText(ta.value);
   const ok = `${drKustom ? drKustom.judul : "Daily Report"} disalin`;
   tulis.then(() => toast(ok)).catch(() => { ta.select(); try { document.execCommand("copy"); toast(ok); } catch (e) { toast("Gagal menyalin. Pilih teks lalu salin manual."); } }); };
-document.getElementById("drWA").onclick = () => { const t = document.getElementById("drText").value;
+document.getElementById("drWA").onclick = () => { const t = document.getElementById("drText").value; drCatatKirim();
   window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); };
-document.getElementById("drShare").onclick = async () => { try { await navigator.share({ title: drKustom ? drKustom.judul : "Daily Report", text: document.getElementById("drText").value }); } catch (e) { if (e && e.name !== "AbortError") toast("Gagal membagikan. Coba Salin teks atau Kirim ke WhatsApp."); } };
+document.getElementById("drShare").onclick = async () => { try { await navigator.share({ title: drKustom ? drKustom.judul : "Daily Report", text: document.getElementById("drText").value }); drCatatKirim(); } catch (e) { if (e && e.name !== "AbortError") toast("Gagal membagikan. Coba Salin teks atau Kirim ke WhatsApp."); } };
 
 /* ===================== Weekly Sales Performance (per proyek) ===================== */
 const WK_AWAL = 2019;
