@@ -4456,8 +4456,8 @@ function current() {
 }
 /* Tanda di menu: [auto] = terisi otomatis dari data lain; [mnl-upd] = perlu diperbarui manual (ada tab Input Data) */
 const tagMenu = r => r.tabs.some(t => t.label === "Input Data") ? `<span class="m-tag m-mnl" title="Diperbarui manual lewat Input Data">[mnl-upd]</span>` : `<span class="m-tag m-auto" title="Terisi otomatis dari data lain">[auto]</span>`;
-/* Tanda di tab: Input Data & Master diisi manual; Dashboard, History, Hold Reserved terisi otomatis */
-const tagTab = t => /^(Input Data|Master|Master Stock)$/.test(t.label) ? `<span class="m-tag m-mnl" title="Diperbarui manual">[mnl-upd]</span>` : `<span class="m-tag m-auto" title="Terisi otomatis dari data lain">[auto]</span>`;
+/* Tanda di dalam menu (tab): hanya [auto] yang ditampilkan; tab manual (Input Data, Master) tanpa tanda karena menunya sudah bertanda [mnl-upd] */
+const tagTab = t => /^(Input Data|Master|Master Stock)$/.test(t.label) ? "" : `<span class="m-tag m-auto" title="Terisi otomatis dari data lain">[auto]</span>`;
 function renderMenu(v) {
   const ft = findTab(v);
   /* Report dengan subMenu (Weekly): pilihan proyek tampil menurun di bawah menunya saat report itu dibuka */
@@ -4466,7 +4466,7 @@ function renderMenu(v) {
     const buka = ft && ft.r === r;
     const sub = r.subMenu && buka ? `<div class="sub2">${r.tabs.filter(t => t.label === "Dashboard" && bolehLihat(t.proyek)).map((t, i, a) => { const on = t.proyek === ft.t.proyek;
       const judul = !i || a[i - 1].grup !== t.grup ? `<div class="sub2-g">${esc(t.grup)}</div>` : "";
-      return `${judul}<a href="#${t.id}" class="${on ? "cur" : ""}" ${on ? 'aria-current="page"' : ""}>${esc(t.proyek)}<span class="m-tag m-mnl" title="Diperbarui manual lewat Input Data">[mnl-upd]</span></a>`; }).join("")}</div>` : "";
+      return `${judul}<a href="#${t.id}" class="${on ? "cur" : ""}" ${on ? 'aria-current="page"' : ""}>${esc(t.proyek)}</a>`; }).join("")}</div>` : "";
     return `<a href="#${awal.id}" class="${buka ? "cur" : ""}" ${r.subMenu ? `aria-expanded="${!!buka}"` : ""}>${esc(r.menu || r.nama)}${tagMenu(r)}${r.subMenu ? `<span class="sub-chev" aria-hidden="true">${buka ? "▾" : "▸"}</span>` : ""}</a>${sub}`;
   }).join("");
   document.querySelectorAll("#menu .grp-b > a").forEach(a => {
