@@ -364,6 +364,7 @@ tr.row-cat .cat-cb { color: var(--purple); }
 /* Daily Report Message Template: warna hijau (WhatsApp) agar berbeda dari menu laporan yang sedang dibuka (emas) */
 .dr-tglw { align-items: center; flex-wrap: wrap; gap: 8px; }
 .dr-tglw input { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); }
+.dr-rev { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; } .dr-rev input { width: 16px; height: 16px; margin: 0; }
 .dr-tgl0 { font: inherit; font-size: 12px; border: 0; background: none; color: var(--blue); text-decoration: underline; cursor: pointer; padding: 0; }
 .dr-tgln { font-size: 12px; color: var(--muted); width: 100%; }
 .dr-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .95em; background: none; padding: 0; white-space: pre; }
@@ -884,7 +885,7 @@ a.rcard:hover { border-color: var(--gold); }
     <div class="dr-mode" role="group" aria-label="Isi report"><span class="dr-ml">Isi report</span>
       <button type="button" data-drm="semua" class="on">Gabungan</button><button type="button" data-drm="jual">Daily Report Penjualan</button><button type="button" data-drm="batal">Report Batal</button><button type="button" data-drm="bast">Report BAST</button></div>
     <div class="dr-mode dr-proy" id="drProy" role="group" aria-label="Proyek yang dikirim"></div>
-    <div class="dr-mode dr-tglw"><label class="dr-ml" for="drTgl">Tanggal report</label><input type="date" id="drTgl"><button type="button" class="dr-tgl0" id="drTgl0" hidden>Kembali ke tanggal laporan</button><span class="dr-tgln" id="drTglNote"></span></div>
+    <div class="dr-mode dr-tglw"><label class="dr-ml" for="drTgl">Tanggal report</label><input type="date" id="drTgl"><button type="button" class="dr-tgl0" id="drTgl0" hidden>Kembali ke tanggal laporan</button><label class="dr-rev" title="Tambahkan *Revised* di baris tanggal (otomatis tercentang bila report tanggal ini sudah dikirim lalu datanya berubah)"><input type="checkbox" id="drRev"> Revised</label><span class="dr-tgln" id="drTglNote"></span></div>
     <div class="dr-mode dr-pb"><div class="dr-pb-h"><span class="dr-ml">Pesan pembuka</span><small>dikirim terpisah, sebelum report</small></div>
       <div class="dr-pb-k"><span>Kepada</span><details class="dr-dd dr-kp" id="drKpDd"><summary id="drKpLbl">Pilih nama</summary><div class="dr-dd-list" id="drKpList"></div></details></div>
       <textarea id="drPembuka" rows="3" spellcheck="false" aria-label="Pesan pembuka"></textarea>
@@ -2487,9 +2488,13 @@ const singkat = nama => nama.split(/\s+/).map(w => w[0]).join("").toUpperCase();
    lalu datanya berubah, mendapat tanda *Revised* di baris tanggal. Yang disimpan hanya sidik teks pertama yang dikirim. */
 const drKunci = bagian => { const pil = drProyekPilih(); return `${drTgl || S.sales2.tanggal}|${bagian}|${pil ? [...pil].sort().join(",") : "semua"}`; };
 const drSidik = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return String(h); };
+/* Kotak centang "Revised": pilihan manual per tanggal/isi/proyek; bila belum pernah diatur, mengikuti deteksi otomatis */
+function drRevAktif(bagian, t) { const key = drKunci(bagian), m = (S.drRevised || {})[key];
+  if (m !== undefined) return m; const k = (S.drKirim || {})[key]; return !!(k && k !== drSidik(t)); }
 function teksDailyReport(bagian = "semua") {
-  const t = teksDailyReportDasar(bagian), k = (S.drKirim || {})[drKunci(bagian)];
-  return k && k !== drSidik(t) ? t.replace(/^(.*Tanggal \(\d{2}-\d{2}-\d{4}\))/m, "$1 *Revised*") : t;
+  const t = teksDailyReportDasar(bagian), rev = drRevAktif(bagian, t);
+  if (bagian === drMode && !drKustom) { const c = document.getElementById("drRev"); if (c) c.checked = rev; }
+  return rev ? t.replace(/^(.*Tanggal \(\d{2}-\d{2}-\d{4}\))/m, "$1 *Revised*") : t;
 }
 function drCatatKirim() {
   if (drKustom) return; const k = drKunci(drMode); S.drKirim = S.drKirim || {};
@@ -2770,6 +2775,9 @@ document.getElementById("drWrap").addEventListener("click", e => { if (e.target.
   /* Dropdown Proyek & Kepada tertutup saat klik di luar daftar */
   document.querySelectorAll("#drProy .dr-dd[open], #drKpDd[open]").forEach(dd => { if (!dd.contains(e.target)) dd.open = false; }); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("drWrap").hidden) tutupDailyReport(); });
+document.getElementById("drRev").onchange = e => { S.drRevised = S.drRevised || {}; S.drRevised[drKunci(drMode)] = e.target.checked;
+  const ks = Object.keys(S.drRevised); if (ks.length > 60) ks.sort().slice(0, ks.length - 60).forEach(x => delete S.drRevised[x]);
+  save(); const ta = document.getElementById("drText"); ta.value = drTeks[drMode] = teksDailyReport(drMode); drTab(false); };
 document.getElementById("drTgl").onchange = e => { clearTimeout(window.drTglT); const v = e.target.value; window.drTglT = setTimeout(() => { if (v > S.sales2.tanggal) { toast(`Tanggal report paling akhir ${ddmmyyyy(S.sales2.tanggal)}`); drTglUI(); return; } drTglSet(v); }, 700); };
 document.getElementById("drTgl0").onclick = () => drTglSet(null);
 document.getElementById("drReset").onclick = () => { const ta = document.getElementById("drText");
