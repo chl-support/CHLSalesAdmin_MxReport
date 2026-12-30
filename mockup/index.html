@@ -2488,9 +2488,11 @@ const singkat = nama => nama.split(/\s+/).map(w => w[0]).join("").toUpperCase();
    lalu datanya berubah, mendapat tanda *Revised* di baris tanggal. Yang disimpan hanya sidik teks pertama yang dikirim. */
 const drKunci = bagian => { const pil = drProyekPilih(); return `${drTgl || S.sales2.tanggal}|${bagian}|${pil ? [...pil].sort().join(",") : "semua"}`; };
 const drSidik = t => { let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return String(h); };
-/* Kotak centang "Revised": pilihan manual per tanggal/isi/proyek; bila belum pernah diatur, mengikuti deteksi otomatis */
-function drRevAktif(bagian, t) { const key = drKunci(bagian), m = (S.drRevised || {})[key];
-  if (m !== undefined) return m; const k = (S.drKirim || {})[key]; return !!(k && k !== drSidik(t)); }
+/* Kotak centang "Revised": pilihan manual per tanggal/proyek (semua isi report); bila belum pernah diatur, mengikuti deteksi otomatis */
+/* Kunci centang manual: tanggal + proyek saja, jadi berlaku untuk Gabungan, Penjualan, Batal & BAST sekaligus */
+const drKunciRev = () => drKunci("*");
+function drRevAktif(bagian, t) { const m = (S.drRevised || {})[drKunciRev()];
+  if (m !== undefined) return m; const k = (S.drKirim || {})[drKunci(bagian)]; return !!(k && k !== drSidik(t)); }
 function teksDailyReport(bagian = "semua") {
   const t = teksDailyReportDasar(bagian), rev = drRevAktif(bagian, t);
   if (bagian === drMode && !drKustom) { const c = document.getElementById("drRev"); if (c) c.checked = rev; }
@@ -2666,6 +2668,7 @@ function drPilih(mode) {
   const ta = document.getElementById("drText"), edit = !ta.hidden;
   drTeks[drMode] = ta.value; drMode = mode;
   ta.value = drTeks[mode] != null ? drTeks[mode] : (drTeks[mode] = teksDailyReport(mode));
+  { const c = document.getElementById("drRev"); if (c) c.checked = /^.*Tanggal \(\d{2}-\d{2}-\d{4}\) \*Revised\*/m.test(ta.value); }
   document.querySelectorAll("[data-drm]").forEach(b => { const on = b.dataset.drm === mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
   drTab(edit); if (!edit) document.getElementById("drPrev").scrollTop = 0;
 }
@@ -2775,7 +2778,7 @@ document.getElementById("drWrap").addEventListener("click", e => { if (e.target.
   /* Dropdown Proyek & Kepada tertutup saat klik di luar daftar */
   document.querySelectorAll("#drProy .dr-dd[open], #drKpDd[open]").forEach(dd => { if (!dd.contains(e.target)) dd.open = false; }); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !document.getElementById("drWrap").hidden) tutupDailyReport(); });
-document.getElementById("drRev").onchange = e => { S.drRevised = S.drRevised || {}; S.drRevised[drKunci(drMode)] = e.target.checked;
+document.getElementById("drRev").onchange = e => { S.drRevised = S.drRevised || {}; S.drRevised[drKunciRev()] = e.target.checked; drTeks = {};
   const ks = Object.keys(S.drRevised); if (ks.length > 60) ks.sort().slice(0, ks.length - 60).forEach(x => delete S.drRevised[x]);
   save(); const ta = document.getElementById("drText"); ta.value = drTeks[drMode] = teksDailyReport(drMode); drTab(false); };
 document.getElementById("drTgl").onchange = e => { clearTimeout(window.drTglT); const v = e.target.value; window.drTglT = setTimeout(() => { if (v > S.sales2.tanggal) { toast(`Tanggal report paling akhir ${ddmmyyyy(S.sales2.tanggal)}`); drTglUI(); return; } drTglSet(v); }, 700); };
