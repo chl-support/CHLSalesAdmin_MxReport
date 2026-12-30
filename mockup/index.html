@@ -4439,9 +4439,9 @@ function reportFrame(r, tab, inner) {
   if (r.subMenu) { const pt = tabs.filter(t => t.proyek === tab.proyek);
     return `<div class="page gut"><div class="rhead"><div><div class="crumb"><a href="#laporan">Property Sales Dashboard</a> / ${esc(r.nama)}</div><h2>${esc(r.nama)}</h2>
     <div class="desc" style="font-size:15px;font-weight:700;color:var(--ink);margin-top:4px">${esc(tab.proyek)}</div></div>${r.id === "weekly" ? cekPeringatan(tab.proyek) : ""}</div>
-    <nav class="rtabs" aria-label="Bagian report">${pt.map(t => `<a href="#${t.id}" class="${t.id === tab.id ? "on" : ""}" ${t.id === tab.id ? 'aria-current="page"' : ""}>${t.label}</a>`).join("")}</nav></div>${inner}`; }
+    <nav class="rtabs" aria-label="Bagian report">${pt.map(t => `<a href="#${t.id}" class="${t.id === tab.id ? "on" : ""}" ${t.id === tab.id ? 'aria-current="page"' : ""}>${t.label}${tagTab(t)}</a>`).join("")}</nav></div>${inner}`; }
   return `<div class="page gut"><div class="rhead"><div><div class="crumb"><a href="#laporan">Property Sales Dashboard</a> / ${esc(r.nama)}</div><h2>${esc(r.nama)}</h2></div>${r.id === "penjualan" || r.id === "monthly" ? cekPeringatan() : ""}</div>
-    <nav class="rtabs" aria-label="Bagian report">${tabs.map(t => `<a href="#${t.id}" class="${t.id === tab.id ? "on" : ""}" ${t.id === tab.id ? 'aria-current="page"' : ""}>${t.label}</a>`).join("")}</nav></div>${inner}`;
+    <nav class="rtabs" aria-label="Bagian report">${tabs.map(t => `<a href="#${t.id}" class="${t.id === tab.id ? "on" : ""}" ${t.id === tab.id ? 'aria-current="page"' : ""}>${t.label}${tagTab(t)}</a>`).join("")}</nav></div>${inner}`;
 }
 function findTab(v) { for (const r of REPORTS) for (const t of r.tabs) if (t.id === v) return { r, t }; return null; }
 
@@ -4456,6 +4456,8 @@ function current() {
 }
 /* Tanda di menu: [auto] = terisi otomatis dari data lain; [mnl-upd] = perlu diperbarui manual (ada tab Input Data) */
 const tagMenu = r => r.tabs.some(t => t.label === "Input Data") ? `<span class="m-tag m-mnl" title="Diperbarui manual lewat Input Data">[mnl-upd]</span>` : `<span class="m-tag m-auto" title="Terisi otomatis dari data lain">[auto]</span>`;
+/* Tanda di tab: Input Data & Master diisi manual; Dashboard, History, Hold Reserved terisi otomatis */
+const tagTab = t => /^(Input Data|Master|Master Stock)$/.test(t.label) ? `<span class="m-tag m-mnl" title="Diperbarui manual">[mnl-upd]</span>` : `<span class="m-tag m-auto" title="Terisi otomatis dari data lain">[auto]</span>`;
 function renderMenu(v) {
   const ft = findTab(v);
   /* Report dengan subMenu (Weekly): pilihan proyek tampil menurun di bawah menunya saat report itu dibuka */
@@ -4464,7 +4466,7 @@ function renderMenu(v) {
     const buka = ft && ft.r === r;
     const sub = r.subMenu && buka ? `<div class="sub2">${r.tabs.filter(t => t.label === "Dashboard" && bolehLihat(t.proyek)).map((t, i, a) => { const on = t.proyek === ft.t.proyek;
       const judul = !i || a[i - 1].grup !== t.grup ? `<div class="sub2-g">${esc(t.grup)}</div>` : "";
-      return `${judul}<a href="#${t.id}" class="${on ? "cur" : ""}" ${on ? 'aria-current="page"' : ""}>${esc(t.proyek)}</a>`; }).join("")}</div>` : "";
+      return `${judul}<a href="#${t.id}" class="${on ? "cur" : ""}" ${on ? 'aria-current="page"' : ""}>${esc(t.proyek)}<span class="m-tag m-mnl" title="Diperbarui manual lewat Input Data">[mnl-upd]</span></a>`; }).join("")}</div>` : "";
     return `<a href="#${awal.id}" class="${buka ? "cur" : ""}" ${r.subMenu ? `aria-expanded="${!!buka}"` : ""}>${esc(r.menu || r.nama)}${tagMenu(r)}${r.subMenu ? `<span class="sub-chev" aria-hidden="true">${buka ? "▾" : "▸"}</span>` : ""}</a>${sub}`;
   }).join("");
   document.querySelectorAll("#menu .grp-b > a").forEach(a => {
