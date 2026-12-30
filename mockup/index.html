@@ -381,6 +381,8 @@ tr.row-cat .cat-cb { color: var(--purple); }
 .dr-box .dr-pb textarea { font-family: inherit !important; height: auto !important; min-height: 86px; max-height: 140px; flex: none; font-size: 13px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); resize: vertical; }
 .dr-pb-a { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; } .dr-pb-a .btn { padding: 6px 12px; font-size: 12.5px; }
 input.so-oto { color: var(--muted); font-style: italic; }
+.m-tag { margin-left: 5px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap; }
+.m-auto { color: #1f8a4c; } .m-mnl { color: #b4690e; }
 .dr-side { margin: 10px 0 0 12px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--blue); background: var(--bg); border: 1.5px solid var(--gold); border-radius: 6px; padding: 7px 10px; cursor: pointer; text-align: left; }
 .dr-side:hover { background: var(--side-hover); }
 .rhead .btn[data-dr] { align-self: center; }
@@ -840,7 +842,7 @@ a.rcard:hover { border-color: var(--gold); }
       <div class="grp-b solo">
         <a href="#laporan" data-v="laporan">PROPERTY SALES DASHBOARD</a>
         <div class="sub" id="reportMenu"></div>
-        <button type="button" class="dr-side" data-dr>DAILY REPORT MESSAGE TEMPLATE</button>
+        <button type="button" class="dr-side" data-dr>DAILY REPORT MESSAGE TEMPLATE<span class="m-tag m-auto" title="Terisi otomatis dari data lain">[auto]</span></button>
       </div>
     </nav>
   </aside>
@@ -4452,6 +4454,8 @@ function current() {
   if (ft && ((ft.t.admin && S.role !== "ADMIN" && !viewerLihat()) || (ft.t.master && userTerbatas()))) { v = ft.r.tabs[0].id; history.replaceState(null, "", "#" + v); }
   return v;
 }
+/* Tanda di menu: [auto] = terisi otomatis dari data lain; [mnl-upd] = perlu diperbarui manual (ada tab Input Data) */
+const tagMenu = r => r.tabs.some(t => t.label === "Input Data") ? `<span class="m-tag m-mnl" title="Diperbarui manual lewat Input Data">[mnl-upd]</span>` : `<span class="m-tag m-auto" title="Terisi otomatis dari data lain">[auto]</span>`;
 function renderMenu(v) {
   const ft = findTab(v);
   /* Report dengan subMenu (Weekly): pilihan proyek tampil menurun di bawah menunya saat report itu dibuka */
@@ -4461,7 +4465,7 @@ function renderMenu(v) {
     const sub = r.subMenu && buka ? `<div class="sub2">${r.tabs.filter(t => t.label === "Dashboard" && bolehLihat(t.proyek)).map((t, i, a) => { const on = t.proyek === ft.t.proyek;
       const judul = !i || a[i - 1].grup !== t.grup ? `<div class="sub2-g">${esc(t.grup)}</div>` : "";
       return `${judul}<a href="#${t.id}" class="${on ? "cur" : ""}" ${on ? 'aria-current="page"' : ""}>${esc(t.proyek)}</a>`; }).join("")}</div>` : "";
-    return `<a href="#${awal.id}" class="${buka ? "cur" : ""}" ${r.subMenu ? `aria-expanded="${!!buka}"` : ""}>${esc(r.menu || r.nama)}${r.subMenu ? `<span class="sub-chev" aria-hidden="true">${buka ? "▾" : "▸"}</span>` : ""}</a>${sub}`;
+    return `<a href="#${awal.id}" class="${buka ? "cur" : ""}" ${r.subMenu ? `aria-expanded="${!!buka}"` : ""}>${esc(r.menu || r.nama)}${tagMenu(r)}${r.subMenu ? `<span class="sub-chev" aria-hidden="true">${buka ? "▾" : "▸"}</span>` : ""}</a>${sub}`;
   }).join("");
   document.querySelectorAll("#menu .grp-b > a").forEach(a => {
     const on = a.dataset.v === v || (a.dataset.v === "laporan" && (v === "laporan" || ft));
