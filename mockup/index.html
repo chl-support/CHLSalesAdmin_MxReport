@@ -364,6 +364,10 @@ tr.row-cat .cat-cb { color: var(--purple); }
 /* Daily Report Message Template: warna hijau (WhatsApp) agar berbeda dari menu laporan yang sedang dibuka (emas) */
 .dr-tglw { align-items: center; flex-wrap: wrap; gap: 8px; }
 .dr-tglw input { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--input-bg); color: var(--ink); }
+.bg-hide { display: none !important; }
+tr.bg-h td { padding: 0 !important; background: var(--input-bg) !important; border-top: 1px solid var(--line); text-align: left !important; position: static !important; }
+tr.bg-h button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 7px 12px; font-size: 13px; font-weight: 800; color: var(--navy); cursor: pointer; }
+tr.bg-h button:hover { background: rgba(0,0,0,.04); } tr.bg-h small { font-weight: 500; color: var(--muted); } tr.bg-h .bg-c { display: inline-block; width: 14px; }
 .dr-rev { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 13px; font-weight: 700; color: var(--ink); cursor: pointer; } .dr-rev input { width: 16px; height: 16px; margin: 0; }
 .dr-tgl0 { font: inherit; font-size: 12px; border: 0; background: none; color: var(--blue); text-decoration: underline; cursor: pointer; padding: 0; }
 .dr-tgln { font-size: 12px; color: var(--muted); width: 100%; }
@@ -1209,7 +1213,7 @@ async function buatGambar(id) {
     onclone: doc => {
       const c = doc.getElementById(id); if (!c) return;
       c.style.width = LEBAR + "px"; c.style.maxWidth = LEBAR + "px"; c.style.margin = "0"; c.style.zoom = "1"; const vw = doc.getElementById("view"); if (vw) { vw.style.zoom = "1"; vw.classList.remove("fit"); vw.style.width = ""; }
-      c.querySelectorAll(".tbl-wrap").forEach(w => { w.style.overflow = "visible"; });
+      c.querySelectorAll(".tbl-wrap").forEach(w => { w.style.overflow = "visible"; }); c.querySelectorAll(".bg-hide").forEach(r => r.classList.remove("bg-hide"));
       const sd = doc.getElementById("side"); if (sd) sd.style.display = "none";
       const mt = doc.querySelector(".topbar"); if (mt) mt.style.display = "none";
     } });
@@ -2798,6 +2802,57 @@ document.getElementById("drWA").onclick = () => { const t = document.getElementB
   window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); };
 document.getElementById("drShare").onclick = async () => { try { await navigator.share({ title: drKustom ? drKustom.judul : "Daily Report", text: document.getElementById("drText").value }); drCatatKirim(); } catch (e) { if (e && e.name !== "AbortError") toast("Gagal membagikan. Coba Salin teks atau Kirim ke WhatsApp."); } };
 
+/* ===== Tabel panjang (> 7 baris) dikelompokkan per bulan; tiap bulan bisa dibuka-tutup =====
+   Bulan diambil dari tanggal di 3 kolom pertama (input tanggal, dd-mm-yyyy, yyyy-mm-dd, atau "05 Jan 2026").
+   Tabel tanpa tanggal (mis. daftar proyek) tidak diubah. Bulan terakhir terbuka, lainnya tertutup. */
+const BG_BLN = { jan: 1, feb: 2, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, agu: 8, agt: 8, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, des: 12, dec: 12 };
+const bgBuka = new Map();
+function bgBulanBaris(tr) {
+  const sel = [...tr.children].slice(0, 4);
+  for (const c of sel) { const i = c.querySelector('input[type="date"]'); if (i && /^\d{4}-\d{2}/.test(i.value)) return i.value.slice(0, 7); }
+  const t = sel.slice(0, 3).map(c => c.textContent).join(" ");
+  let m = t.match(/\b(\d{4})-(\d{2})-\d{2}\b/); if (m) return `${m[1]}-${m[2]}`;
+  m = t.match(/\b\d{1,2}[-\/](\d{2})[-\/](\d{4})\b/); if (m && +m[1] >= 1 && +m[1] <= 12) return `${m[2]}-${m[1]}`;
+  /* "05 Jan 2026", "22-Des-2025", atau rentang "28 Des–03 Jan 2027" (bulan pertama dipakai; tahun mundur 1 bila melewati pergantian tahun) */
+  const L = [...t.matchAll(/\b\d{1,2}[\s-]*(jan|feb|mar|apr|mei|may|jun|jul|agu|agt|aug|sep|okt|oct|nov|des|dec)[a-z]*\b([\s-]*((?:19|20)\d{2})\b)?/gi)];
+  if (L.length) { const b0 = BG_BLN[L[0][1].toLowerCase()], dy = L.find(x => x[3]);
+    if (dy) { let y = +dy[3]; if (dy !== L[0] && b0 > BG_BLN[dy[1].toLowerCase()]) y--; return `${y}-${String(b0).padStart(2, "0")}`; } }
+  return null;
+}
+function bgTabel(tb, idx) {
+  if (tb.querySelector(":scope > tr.bg-h")) return;
+  const rows = [...tb.children].filter(r => r.tagName === "TR");
+  if (rows.length <= 7) return;
+  const bln = rows.map(bgBulanBaris), ada = bln.filter(Boolean).length;
+  if (ada < rows.length * 0.6) return;
+  let cur = null; const runs = [];
+  rows.forEach((r, i) => { const b = bln[i] || cur || "–"; if (!runs.length || runs[runs.length - 1].b !== b) runs.push({ b, rows: [] }); runs[runs.length - 1].rows.push(r); cur = b; });
+  const beda = new Set(runs.map(x => x.b)).size;
+  if (beda < 2) return;
+  if (runs.length > beda) {
+    /* Tidak urut per bulan: hanya disusun ulang bila tiap baris punya tanggal sendiri (mis. daftar Batal); bulan terbaru di atas */
+    if (ada !== rows.length) return;
+    const peta = new Map(); rows.forEach((r, i) => { if (!peta.has(bln[i])) peta.set(bln[i], []); peta.get(bln[i]).push(r); });
+    const urut = [...peta.keys()].sort().reverse(); runs.length = 0;
+    urut.forEach(b => { runs.push({ b, rows: peta.get(b) }); peta.get(b).forEach(r => tb.appendChild(r)); });
+  }
+  const kol = Math.max(...rows.map(r => [...r.children].reduce((a, c) => a + (+c.colSpan || 1), 0)));
+  const akhir = runs.map(x => x.b).filter(b => b !== "–").sort().pop();
+  runs.forEach(g => {
+    const kunci = `${location.hash}|${idx}|${g.b}`, buka = bgBuka.has(kunci) ? bgBuka.get(kunci) : g.b === akhir;
+    const [y, mo] = g.b.split("-"), nama = g.b === "–" ? "Tanpa tanggal" : `${BULAN[+mo - 1]} ${y}`;
+    const h = document.createElement("tr"); h.className = "bg-h no-cap" + (buka ? " on" : "");
+    h.innerHTML = `<td colspan="${kol}"><button type="button" aria-expanded="${buka}"><span class="bg-c" aria-hidden="true">${buka ? "▾" : "▸"}</span> ${esc(nama)} <small>· ${g.rows.length} baris</small></button></td>`;
+    g.rows[0].before(h); g.rows.forEach(r => r.classList.toggle("bg-hide", !buka));
+    h.querySelector("button").onclick = () => { const on = !h.classList.contains("on"); h.classList.toggle("on", on); bgBuka.set(kunci, on);
+      h.querySelector("button").setAttribute("aria-expanded", String(on)); h.querySelector(".bg-c").textContent = on ? "▾" : "▸";
+      g.rows.forEach(r => r.classList.toggle("bg-hide", !on)); };
+  });
+}
+function bgTerapkan() { const v = document.getElementById("view"); if (!v) return; bgObs.disconnect();
+  try { v.querySelectorAll("table > tbody").forEach((tb, i) => { try { bgTabel(tb, i); } catch (e) {} }); } finally { bgObs.observe(v, { childList: true, subtree: true }); } }
+const bgObs = new MutationObserver(() => { clearTimeout(window.bgT); window.bgT = setTimeout(bgTerapkan, 60); });
+{ const v = document.getElementById("view"); if (v) { bgObs.observe(v, { childList: true, subtree: true }); setTimeout(bgTerapkan, 300); } }
 /* ===================== Weekly Sales Performance (per proyek) ===================== */
 const WK_AWAL = 2019;
 const WK_BAG = { jual: { judul: "Penjualan", tgl: "Tgl Kontrak" }, batal: { judul: "Batal", tgl: "Tanggal Batal" }, hold: { judul: "Hold Reserved", tgl: "Tanggal Transaksi" } };
